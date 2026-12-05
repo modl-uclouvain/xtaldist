@@ -57,7 +57,7 @@ Checksums are verified by default before the weights are loaded. Use `verify_che
 
 The learned atom-count/space-group, Wyckoff, and transport models are conditioned on that recovered cell vector because they were trained in that form. This is a reparameterisation of information already present in `R_ext`, not ground-truth lattice input. In the evaluation caches, the field `lattice_params` contains this recovered cell; the separate field `pymatgen_prim_params` is only a comparison quantity and is not used by the evaluation pipeline.
 
-The recovered primitive cell is not necessarily the final reconstructed cell. For each candidate space group, the pipeline also fits the conventional-cell lattice degrees of freedom so that the primitive lattice AMD matches the target. For triclinic candidates, the Niggli-reduced recovered cell can be used directly because any cell is admissible. Thus the lattice is decoded in two stages: primitive-cell recovery from the lattice fingerprint, followed by space-group-constrained lattice fitting.
+The recovered primitive cell is not necessarily used verbatim as the final reconstructed cell. The pipeline first performs a space-group-constrained lattice fit for every predicted space group and uses the lattice-AMD residual to prune impossible `(N, SG)` pairs. In the paper reconstruction configuration, the compatible conventional standard cell derived from the recovered primitive lattice is preferred for coordinate reconstruction; the per-space-group fitted cell is the fallback when no compatible recovered conventional cell exists. For triclinic candidates, the Niggli-reduced recovered cell can be used directly because any cell is admissible. Thus the lattice is decoded in two stages: primitive-cell recovery from the lattice fingerprint, followed by space-group-aware cell selection/fitting.
 
 Lattice recovery can fail for a small fraction of anisotropic inputs at `k_lat = 50`. In the research evaluation these rows are recorded as `lattice_not_recovered`; in the user API they raise `LatticeRecoveryError`.
 
@@ -99,21 +99,16 @@ The result object contains:
 
 ## Numerical configuration
 
-`DecoderConfig` exposes the main inference controls. Its defaults follow the research configuration where practical:
+`DecoderConfig` exposes the main inference controls. Its defaults mirror the non-retrieval paper reconstruction configuration: top-5 atom counts and space groups, Wyckoff budget 30/10/300, top 25 reconstructed candidates, recovered composition, recovered-cell reconstruction with fitted-cell fallback, wide coordinate search, `exact_stop=1e-3` with a five-candidate extension, exact chemistry on the best two geometries, and featuriser-consistent chemistry scoring.
 
 ```python
 from xtaldist.decoder import CrystalDecoder, DecoderConfig
 
-config = DecoderConfig(
-    top_n=5,
-    top_sg=5,
-    top_k_reconstruct=30,
-    top_k_chemistry=2,
-)
+config = DecoderConfig()  # paper non-retrieval configuration
 decoder = CrystalDecoder.from_pretrained(config=config)
 ```
 
-For quicker exploratory inference, reduce `top_k_reconstruct` or the Wyckoff budgets. These reductions change the search breadth and are not the paper configuration.
+For quicker exploratory inference, reduce `top_k_reconstruct`, disable `wide_search`, or reduce the Wyckoff budgets. These reductions change the search breadth and are not the paper configuration. The public API does not impose the 900 s evaluation wall-clock timeout; a decode can therefore do more work than a timed evaluation row rather than being recorded as a timeout.
 
 ## Retrieval initialisation
 

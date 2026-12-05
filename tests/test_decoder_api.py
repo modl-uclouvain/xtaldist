@@ -12,6 +12,7 @@ import pytest
 
 from xtaldist.decoder import (
     CrystalDecoder,
+    DecoderConfig,
     DecoderArtifactError,
     DecoderArtifacts,
     expected_layout,
@@ -22,6 +23,22 @@ from xtaldist.decoder.artifacts import ArtifactSpec
 
 def test_rext_length_paper_configuration():
     assert rext_length(k=50, k_lat=50, comp_dim=30, gauss_dim=5) == 187
+
+
+def test_decoder_config_matches_paper_reconstruction_defaults():
+    cfg = DecoderConfig()
+    assert cfg.top_n == 5
+    assert cfg.top_sg == 5
+    assert cfg.top_k_reconstruct == 25
+    assert cfg.composition_source == "recovered"
+    assert cfg.lattice_source == "recovered"
+    assert cfg.wide_search is True
+    assert cfg.exact_stop == 1e-3
+    assert cfg.extend_k == 5
+    assert cfg.extend_exact_only is True
+    assert cfg.chem_scorer == "featuriser"
+    assert cfg.lattice_fixes is True
+    assert cfg.cell_check_either is True
 
 
 def test_expected_layout_contains_three_required_weights():

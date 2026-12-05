@@ -56,14 +56,19 @@ class DecoderConfig:
     wyckoff_multiplier: int = 10
     wyckoff_max: int = 300
     wyckoff_temp: float = 1.0
-    top_k_reconstruct: int = 30
+    top_k_reconstruct: int = 25
     top_k_chemistry: int = 2
     geom_early_stop: float = 0.06
     coarse_reject_threshold: float = 0.3
     lattice_fixes: bool = True
     cell_check_either: bool = True
     composition_source: str = "recovered"  # "recovered" or "input"
-    lattice_source: str = "fit"  # "fit" or "recovered"
+    lattice_source: str = "recovered"  # "recovered" (paper) or "fit"
+    wide_search: bool = True
+    exact_stop: float | None = 1e-3
+    extend_k: int = 5
+    extend_exact_only: bool = True
+    chem_scorer: str = "featuriser"  # "featuriser" (paper) or "solver"
     force_jax_polish_first: bool = True
     verbose: bool = False
 
@@ -148,6 +153,8 @@ class CrystalDecoder:
             raise ValueError("lattice_source must be 'fit' or 'recovered'")
         if self.config.top_n < 1 or self.config.top_sg < 1:
             raise ValueError("top_n and top_sg must be positive")
+        if self.config.chem_scorer not in {"featuriser", "solver"}:
+            raise ValueError("chem_scorer must be 'featuriser' or 'solver'")
         self.allow_legacy_pickle_retrieval = allow_legacy_pickle_retrieval
         self.artifacts = artifacts or DecoderArtifacts.from_root(
             artifact_root,
@@ -480,8 +487,14 @@ class CrystalDecoder:
         geom_results: list[DecodeCandidate] = []
         best_geom_error = float("inf")
         max_rank = min(cfg.top_k_reconstruct, len(joint_order))
+        search = ({"force_polish": True, "n_random_mult": 4, "n_restarts_mult": 3}
+                  if cfg.wide_search else {})
+        ext_limit = None
+        trigger_rank = None
 
         for rank in range(max_rank):
+            if ext_limit is not None and rank >= ext_limit:
+                break
             ci = int(joint_order[rank])
             cand = candidates[ci]
             tres = transport_results[ci]
@@ -506,6 +519,7 @@ class CrystalDecoder:
                 verbose=cfg.verbose, rank=rank + 1, run_chemistry=False,
                 coarse_threshold=cfg.coarse_reject_threshold,
                 force_jax_polish=(cfg.force_jax_polish_first and rank == 0),
+                search=search,
                 seed_fn=seed_fn,
             )
             result = DecodeCandidate(
@@ -523,10 +537,25 @@ class CrystalDecoder:
             result._tres = tres
             geom_results.append(result)
             best_geom_error = min(best_geom_error, result.amd_geom_error)
+            if cfg.exact_stop is not None:
+                if result.amd_geom_error < cfg.exact_stop:
+                    break
+                if result.amd_geom_error < cfg.geom_early_stop and ext_limit is None:
+                    trigger_rank = rank + 1
+                    ext_limit = rank + 1 + cfg.extend_k
+                if rank >= 9 and best_geom_error > 0.15:
+                    break
+                continue
             if result.amd_geom_error < cfg.geom_early_stop:
                 break
             if rank >= 9 and best_geom_error > 0.15:
                 break
+
+        if cfg.extend_exact_only and cfg.exact_stop is not None and trigger_rank is not None:
+            geom_results = [
+                gr for gr in geom_results
+                if gr.rank <= trigger_rank or gr.amd_geom_error < cfg.exact_stop
+            ]
 
         # Exact chemistry on the best geometries.
         chem_ranks = {
@@ -547,6 +576,7 @@ class CrystalDecoder:
                     comp_hist=comp_hist, verbose=cfg.verbose, rank=gr.rank,
                     run_chemistry=True, coarse_threshold=cfg.coarse_reject_threshold,
                     precomputed_free_values=gr.free_values,
+                    chem_featuriser=(cfg.chem_scorer == "featuriser"),
                 )
             final_candidates.append(
                 DecodeCandidate(
@@ -623,7 +653,11 @@ class CrystalDecoder:
         """Conventional cell implied by the recovered lattice when symmetry-compatible."""
         cfg = self.config
         if cfg.lattice_fixes and sg_cand in (1, 2):
-            return np.asarray(lattice_params, float)
+            try:
+                red = Lattice.from_parameters(*map(float, lattice_params)).get_niggli_reduced_lattice()
+                return np.array(red.parameters, float)
+            except Exception:
+                return None
         try:
             from pymatgen.symmetry.analyzer import SpacegroupAnalyzer
             from pymatgen.symmetry.groups import SpaceGroup
