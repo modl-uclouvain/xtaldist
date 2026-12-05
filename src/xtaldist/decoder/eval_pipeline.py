@@ -58,7 +58,7 @@ ELEMENT_LIST = [
 # ─── Model loading ───────────────────────────────────────────────────────────
 
 def load_nsg_model(checkpoint_path, device):
-    ckpt = torch.load(checkpoint_path, map_location=device, weights_only=False)
+    ckpt = torch.load(checkpoint_path, map_location=device, weights_only=True)
     config = ckpt.get("config", {})
     model = NSGModel(
         seq_len=config.get("k", 200),
@@ -75,7 +75,7 @@ def load_nsg_model(checkpoint_path, device):
 
 
 def load_wyckoff_model(checkpoint_path, device):
-    ckpt = torch.load(checkpoint_path, map_location=device, weights_only=False)
+    ckpt = torch.load(checkpoint_path, map_location=device, weights_only=True)
     config = ckpt.get("config", {})
     model = WyckoffRanker(
         seq_len=config.get("k", 200),
@@ -92,7 +92,7 @@ def load_wyckoff_model(checkpoint_path, device):
 
 
 def load_transport_model(checkpoint_path, device):
-    ckpt = torch.load(checkpoint_path, map_location=device, weights_only=False)
+    ckpt = torch.load(checkpoint_path, map_location=device, weights_only=True)
     config = ckpt.get("config", {})
     model = TransportModel(
         seq_len=config.get("k", 200),

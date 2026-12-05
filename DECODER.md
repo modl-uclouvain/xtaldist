@@ -1,17 +1,130 @@
 # Crystal decoder
 
-`src/xtaldist/decoder/` contains the reference implementation of the decoder used to reconstruct crystals from `R_ext`.
+`xtaldist.decoder` contains the reference decoder used to reconstruct crystal structures from the late-fusion representation `R_ext`.
 
 The pipeline stages are:
 
 1. atom-count and space-group classification;
-2. lattice recovery;
+2. lattice recovery or per-space-group lattice fitting;
 3. Wyckoff-assignment ranking;
-4. site–species transport;
+4. site-species transport;
 5. coordinate reconstruction against the geometric AMD block;
-6. optional retrieval initialisation;
-7. optional interatomic-potential-assisted stage-2 polishing.
-
-The implementation preserves the research entry points `eval_pipeline.py`, `eval_pipeline_pruned.py`, and `reconstruct_optimize.py`. These scripts expect trained model weights, representation caches, and retrieval indices that are not stored in the code repository. The supporting-data repository documents which artefacts are required and which are regenerable.
+6. exact chemistry assignment against the chemical AMD block;
+7. optional retrieval initialisation;
+8. optional interatomic-potential-assisted stage-2 polishing.
 
 The MACE-assisted stage-2 solver is optional. The main decoder configuration reported for the method is MACE-free.
+
+## Installation
+
+Install the package with the decoder dependencies:
+
+```bash
+pip install -e ".[decoder]"
+```
+
+This installs torch, JAX, and the numerical dependencies needed by the reconstruction code. GPU-enabled torch/JAX installations depend on the local CUDA installation and are not managed by this package.
+
+## Model artefacts
+
+The decoder weights are distributed separately from the source repository because they are immutable binary artefacts. The intended archival location is the Zenodo deposit associated with the paper; the DOI will be added before public release.
+
+The minimal inference bundle contains three files:
+
+| component | expected path in the unpacked bundle | SHA-256 |
+|---|---|---|
+| atom-count/space-group classifier | `models/n_sg/checkpoints_n_sg_k50/best_model.pt` | `a603eb1e65c5f5165177f663b3b3aac15c400dc454daaa7a8217ee1bf5fde4e5` |
+| Wyckoff ranker | `models/wyckoff/checkpoints_wyckoff_ranker_k50_kcurr/best_model.pt` | `7b4a8b8a7b1770be2b305646270cd0ae0c741747220562830f07ba51c751b78f` |
+| site-species transport model | `models/transport/checkpoints_transport_k50/best_model.pt` | `24e6c6a237fe2e3ab29634ef4b57c9a8d744b5425aed807b9b3d134dddd9842d` |
+
+Unpack the artefact bundle, then either pass its root explicitly or set:
+
+```bash
+export XTALDIST_DECODER_HOME=/path/to/decoder-artifacts
+```
+
+If neither is provided, the API looks in:
+
+```text
+~/.cache/xtaldist/decoder-k50
+```
+
+Checksums are verified by default before the weights are loaded. Use `verify_checksums=False` only for local development.
+
+## User-facing inference API
+
+For a structure already encoded as a flat k = 50 `R_ext` vector:
+
+```python
+from xtaldist.decoder import CrystalDecoder
+
+decoder = CrystalDecoder.from_pretrained("/path/to/decoder-artifacts")
+result = decoder.decode(rext_vector, lattice_params=lattice_params)
+print(result.success)
+print(result.structure)
+```
+
+`lattice_params` is the six-component primitive-cell vector `[a, b, c, alpha, beta, gamma]`. If it is omitted, the API attempts to recover it from the lattice AMD block. Recovery can fail for a small fraction of inputs; in that case the caller must provide lattice parameters explicitly.
+
+For a pymatgen structure round trip:
+
+```python
+from pymatgen.core import Structure
+from xtaldist.decoder import decode_structure
+
+structure = Structure.from_file("example.cif")
+result = decode_structure(structure, artifact_root="/path/to/decoder-artifacts")
+```
+
+Passing a structure first computes the paper k = 50 `R_ext` configuration. The atomic positions are not supplied to the decoder as labels; this mode is useful for validation and round-trip analysis.
+
+The result object contains:
+
+- `structure`: best decoded pymatgen structure, or `None`;
+- `best_candidate`: numerical residuals and metadata for the selected candidate;
+- `candidates`: reconstructed candidates that were attempted;
+- `predicted_n`, `predicted_sg` and corresponding class probabilities;
+- `composition_histogram`: composition recovered by the non-negative least-squares composition model;
+- `metadata`: surviving `(N, SG)` pairs, device, elapsed time, and candidate-enumeration statistics.
+
+## Numerical configuration
+
+`DecoderConfig` exposes the main inference controls. Its defaults follow the research configuration where practical:
+
+```python
+from xtaldist.decoder import CrystalDecoder, DecoderConfig
+
+config = DecoderConfig(
+    top_n=5,
+    top_sg=5,
+    top_k_reconstruct=30,
+    top_k_chemistry=2,
+)
+decoder = CrystalDecoder.from_pretrained(config=config)
+```
+
+For quicker exploratory inference, reduce `top_k_reconstruct` or the Wyckoff budgets. These reductions change the search breadth and are not the paper configuration.
+
+## Retrieval initialisation
+
+The optional retrieval index currently exists only as a Python pickle. Pickle is not a suitable public data format, so retrieval initialisation is disabled unless both files are present and the caller explicitly acknowledges the legacy format:
+
+```python
+decoder = CrystalDecoder.from_pretrained(
+    use_retrieval=True,
+    allow_legacy_pickle_retrieval=True,
+)
+```
+
+The public release should replace this with a safe, versioned parquet/npz-style artefact. Until then, the minimal supported inference path is coordinate search without retrieval.
+
+## Research entry points
+
+The research evaluation scripts `eval_pipeline.py`, `eval_pipeline_pruned.py`, and `reconstruct_optimize.py` remain in the package for provenance. They require evaluation caches, parquet labels, state directories, and benchmark-specific command-line arguments. They are not the recommended user interface; use `CrystalDecoder` for ordinary inference.
+
+## Current release-candidate limitations
+
+- The Zenodo artefact DOI is not final, so the package does not yet perform automatic artefact download.
+- The retrieval index format is unresolved.
+- The primitive-reduction issue documented in the development repository can affect featurisation of some non-primitive input cells. This is a known release blocker and is not hidden by the decoder API.
+- The stage-2 solver API is research-grade and is not part of the minimal inference interface.

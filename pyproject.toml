@@ -19,7 +19,7 @@ dependencies = [
 mattervial = ["mattervial"]
 umap = ["umap-learn>=0.5"]
 evaluation = ["matplotlib>=3.7", "seaborn>=0.12", "h5py>=3.8"]
-decoder = ["torch>=2.0", "tqdm>=4.0", "pandas>=2.0"]
+decoder = ["torch>=2.0", "jax>=0.4", "tqdm>=4.0", "pandas>=2.0"]
 baselines = ["dscribe>=2.0"]
 baselines-learned = ["mattervial", "torch>=2.0"]
 dev = ["pytest", "pytest-cov"]
