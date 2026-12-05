@@ -358,32 +358,16 @@ def reduce_to_primitive(
 
     def is_symmetry_translation(t):
         shifted = np.mod(frac + t, 1.0)
-        remaining = set(range(n))
         for i in range(n):
             diff = np.mod(shifted[i] - frac + 0.5, 1.0) - 0.5
             dist = np.linalg.norm(diff @ cell, axis=1)
-            candidates = [
-                j for j in remaining
-                if species[j] == species[i] and dist[j] < tol
-            ]
-            if not candidates:
+            hits = np.where(dist < tol)[0]
+            if not any(species[j] == species[i] for j in hits):
                 return False
-            remaining.remove(min(candidates, key=lambda j: dist[j]))
         return True
 
-    translations = []
-    for t in cand:
-        if not is_symmetry_translation(t):
-            continue
-        duplicate = any(
-            np.allclose(np.mod(t - u + 0.5, 1.0) - 0.5, 0.0, atol=tol)
-            for u in translations
-        )
-        if not duplicate:
-            translations.append(t)
-    # Candidate pair differences omit the identity translation, but it is part
-    # of the translation group when computing the primitive-cell volume.
-    n_trans = len(translations) + 1
+    translations = [t for t in cand if is_symmetry_translation(t)]
+    n_trans = len(translations)
 
     # Recover primitive lattice
     gens = [t @ cell for t in translations if np.linalg.norm(t @ cell) > tol]

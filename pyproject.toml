@@ -31,4 +31,4 @@ dev = ["pytest", "pytest-cov"]
 where = ["src"]
 
 [tool.setuptools.package-data]
-"xtaldist" = ["data/*", "data/gm_element_spaces/*", "data/gm_element_spaces/composition/*", "data/gm_element_spaces/structural_network/*"]
+"xtaldist" = ["../../data/*"]

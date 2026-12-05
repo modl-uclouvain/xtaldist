@@ -20,9 +20,7 @@ import warnings
 from typing import Optional, Tuple
 import numpy as np
 
-_PACKAGE_DATA = Path(__file__).parent / "data"
-_REPO_DATA = Path(__file__).parent.parent.parent / "data"
-_DATA = _PACKAGE_DATA if _PACKAGE_DATA.exists() else _REPO_DATA
+_DATA = Path(__file__).parent.parent.parent / "data"
 
 
 class Embedding(Enum):

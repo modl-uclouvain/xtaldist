@@ -56,10 +56,9 @@ Representation construction is exposed through `structure_to_rep`, `structure_to
 |---|---|
 | `src/xtaldist/` | AAMD representations, distances, embeddings, lattice utilities, evaluation utilities, and baseline descriptors |
 | `src/xtaldist/decoder/` | reference implementation of the `R_ext` decoder and optional stage-2 solver |
-| `src/xtaldist/data/` | small embedding tables required by the package |
 | `tests/` | unit tests |
 | `docs/` | documentation sources |
-| `data/` | repository-level copy of the small embedding tables |
+| `data/` | small embedding tables required by the package |
 
 ## Supporting data
 
