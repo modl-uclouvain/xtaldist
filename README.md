@@ -1,0 +1,76 @@
+# xtaldist
+
+Python implementation of the augmented average minimum distance (AAMD) framework for crystals: interpretable structure–chemistry distances, exact invariances, block attribution, and crystal inversion.
+
+The package provides two representations:
+
+- **R**, an early-fusion representation in which scaled elemental embeddings augment the spatial coordinates before the average minimum distance is computed;
+- **R_ext**, an extended late-fusion representation with separate geometric, lattice, composition, and spatially resolved chemical blocks.
+
+A reference implementation of the crystal decoder used with `R_ext` is included under `xtaldist.decoder`. The decoder source is distributed here because it is part of the method. Model weights and large caches are not included in this repository; they belong to the supporting-data deposit.
+
+## Installation
+
+```bash
+git clone git@github.com:rogeriog/xtaldist.git
+cd xtaldist
+pip install -e .
+```
+
+Optional components:
+
+```bash
+pip install -e ".[mattervial]"   # MatterVial element embeddings
+pip install -e ".[evaluation]"   # plotting and evaluation utilities
+pip install -e ".[decoder]"      # decoder dependencies
+pip install -e ".[dev]"          # tests
+```
+
+The interatomic-potential-assisted stage-2 solver additionally requires a MACE installation and a suitable checkpoint. It is optional; the main decoder results do not require MACE.
+
+## Minimal use
+
+```python
+from pymatgen.core import Structure
+from xtaldist import calculate_distance, Embedding, FusionMode
+
+s1 = Structure.from_file("a.cif")
+s2 = Structure.from_file("b.cif")
+
+d = calculate_distance(
+    s1,
+    s2,
+    embedding=Embedding.SUBSTITUTION,
+    w_chem=0.5,
+    k=100,
+    fusion_mode=FusionMode.EARLY_FUSION,
+)
+print(d["d_total"])
+```
+
+Representation construction is exposed through `structure_to_rep`, `structure_to_rep_late_fusion`, and `structure_to_rext`.
+
+## Repository layout
+
+| path | contents |
+|---|---|
+| `src/xtaldist/` | AAMD representations, distances, embeddings, lattice utilities, evaluation utilities, and baseline descriptors |
+| `src/xtaldist/decoder/` | reference implementation of the `R_ext` decoder and optional stage-2 solver |
+| `src/xtaldist/data/` | small embedding tables required by the package |
+| `tests/` | unit tests |
+| `docs/` | documentation sources |
+| `data/` | repository-level copy of the small embedding tables |
+
+## Supporting data
+
+Paper-specific benchmark scripts, result files, provenance metadata, and regeneration instructions are in the companion repository:
+
+```text
+https://github.com/rogeriog/xtaldist_SupportData
+```
+
+Large model weights, caches, and raw datasets are not committed here. Their deposition or regeneration instructions are documented in the supporting-data repository.
+
+## Citation and licence
+
+Citation metadata and the software licence will be finalised before the public release. Until then, treat the repository as a release candidate rather than a stable API.

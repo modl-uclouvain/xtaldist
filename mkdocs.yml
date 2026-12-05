@@ -1,0 +1,22 @@
+site_name: xtaldist
+site_description: Interpretable and invertible structure-chemistry distances for crystals
+repo_url: https://github.com/rogeriog/xtaldist
+repo_name: rogeriog/xtaldist
+
+theme:
+  name: material
+  logo: imgs/xtaldist_minlogo.png
+  favicon: imgs/xtaldist_minlogo.png
+
+plugins:
+  - search
+
+nav:
+  - Home: index.md
+  - Evaluation module: evaluation.md
+  - Deployment: deploy.md
+
+markdown_extensions:
+  - tables
+  - toc:
+      permalink: true

@@ -1,0 +1,522 @@
+{
+ "doi": "10.24435/materialscloud:jg-04",
+ "record": "ra9n1-kvh20",
+ "record_url": "https://archive.materialscloud.org/records/ra9n1-kvh20",
+ "licence": "CC BY 4.0 (data)",
+ "downloaded": "2026-11-30",
+ "archive_md5": {
+  "element_spaces.zip": "cc14269b1baa1ec01134fa4ac383d420",
+  "README.md": "3474c555a7bff19fb3db7a3d668bdc1e",
+  "LICENSE.txt": "3c671401438f3a8b2d1783d42ba1fbcc"
+ },
+ "elements": [
+  "H",
+  "Li",
+  "Be",
+  "B",
+  "C",
+  "N",
+  "O",
+  "F",
+  "Na",
+  "Mg",
+  "Al",
+  "Si",
+  "P",
+  "S",
+  "Cl",
+  "K",
+  "Ca",
+  "Sc",
+  "Ti",
+  "V",
+  "Cr",
+  "Mn",
+  "Fe",
+  "Co",
+  "Ni",
+  "Cu",
+  "Zn",
+  "Ga",
+  "Ge",
+  "As",
+  "Se",
+  "Br",
+  "Kr",
+  "Rb",
+  "Sr",
+  "Y",
+  "Zr",
+  "Nb",
+  "Mo",
+  "Tc",
+  "Ru",
+  "Rh",
+  "Pd",
+  "Ag",
+  "Cd",
+  "In",
+  "Sn",
+  "Sb",
+  "Te",
+  "I",
+  "Xe",
+  "Cs",
+  "Ba",
+  "La",
+  "Ce",
+  "Pr",
+  "Nd",
+  "Pm",
+  "Sm",
+  "Eu",
+  "Gd",
+  "Tb",
+  "Dy",
+  "Ho",
+  "Er",
+  "Tm",
+  "Yb",
+  "Lu",
+  "Hf",
+  "Ta",
+  "W",
+  "Re",
+  "Os",
+  "Ir",
+  "Pt",
+  "Au",
+  "Hg",
+  "Tl",
+  "Pb",
+  "Bi",
+  "Ac",
+  "Th",
+  "Pa",
+  "U",
+  "Np",
+  "Pu"
+ ],
+ "routes_installed": {
+  "structural_network": "net",
+  "composition": "comp"
+ },
+ "files": {
+  "structural_network/86el_Nel12.csv": {
+   "route": "net",
+   "dim": 12,
+   "columns": [
+    "element",
+    "well_determined",
+    "u1",
+    "u2",
+    "u3",
+    "u4",
+    "u5",
+    "u6",
+    "u7",
+    "u8",
+    "u9",
+    "u10",
+    "u11",
+    "u12"
+   ],
+   "orthonormality_max_abs_dev": 3.780086665905458e-08,
+   "not_well_determined": [
+    "Kr",
+    "Xe"
+   ],
+   "sha256": "81b4e0a568c6dc6d4657f03fb12705d959eecfe9ad8df9b53734dacbe459e862"
+  },
+  "structural_network/86el_Nel16.csv": {
+   "route": "net",
+   "dim": 16,
+   "columns": [
+    "element",
+    "well_determined",
+    "u1",
+    "u2",
+    "u3",
+    "u4",
+    "u5",
+    "u6",
+    "u7",
+    "u8",
+    "u9",
+    "u10",
+    "u11",
+    "u12",
+    "u13",
+    "u14",
+    "u15",
+    "u16"
+   ],
+   "orthonormality_max_abs_dev": 3.5222624150677007e-08,
+   "not_well_determined": [
+    "Kr",
+    "Xe"
+   ],
+   "sha256": "35a206932f0c3fa868540bccc9a75899a7b3b0645a9993878207bf9ee8b14036"
+  },
+  "structural_network/86el_Nel2.csv": {
+   "route": "net",
+   "dim": 2,
+   "columns": [
+    "element",
+    "well_determined",
+    "u1",
+    "u2"
+   ],
+   "orthonormality_max_abs_dev": 4.492558047797246e-08,
+   "not_well_determined": [
+    "Kr",
+    "Xe"
+   ],
+   "sha256": "f5f8ea53335424686e506b553835277c6d1778b60a7255efcff50b961020ddfd"
+  },
+  "structural_network/86el_Nel3.csv": {
+   "route": "net",
+   "dim": 3,
+   "columns": [
+    "element",
+    "well_determined",
+    "u1",
+    "u2",
+    "u3"
+   ],
+   "orthonormality_max_abs_dev": 2.7224651644175424e-08,
+   "not_well_determined": [
+    "Kr",
+    "Xe"
+   ],
+   "sha256": "587e351f0e8d705431c6b5c32e4f197c39ca6945521573b96dc3937fba91d01b"
+  },
+  "structural_network/86el_Nel32.csv": {
+   "route": "net",
+   "dim": 32,
+   "columns": [
+    "element",
+    "well_determined",
+    "u1",
+    "u2",
+    "u3",
+    "u4",
+    "u5",
+    "u6",
+    "u7",
+    "u8",
+    "u9",
+    "u10",
+    "u11",
+    "u12",
+    "u13",
+    "u14",
+    "u15",
+    "u16",
+    "u17",
+    "u18",
+    "u19",
+    "u20",
+    "u21",
+    "u22",
+    "u23",
+    "u24",
+    "u25",
+    "u26",
+    "u27",
+    "u28",
+    "u29",
+    "u30",
+    "u31",
+    "u32"
+   ],
+   "orthonormality_max_abs_dev": 2.174704694102303e-08,
+   "not_well_determined": [
+    "Kr",
+    "Xe"
+   ],
+   "sha256": "ea0115265cceb8147f2a26547ab387eb9d2fa1c06cb0e083ca7e640a8621094c"
+  },
+  "structural_network/86el_Nel4.csv": {
+   "route": "net",
+   "dim": 4,
+   "columns": [
+    "element",
+    "well_determined",
+    "u1",
+    "u2",
+    "u3",
+    "u4"
+   ],
+   "orthonormality_max_abs_dev": 4.737619352379596e-08,
+   "not_well_determined": [
+    "Kr",
+    "Xe"
+   ],
+   "sha256": "0c062de56f9f5892cea8a52278e79c82dcedc41a254999ea8b2e55bfb689b10e"
+  },
+  "structural_network/86el_Nel5.csv": {
+   "route": "net",
+   "dim": 5,
+   "columns": [
+    "element",
+    "well_determined",
+    "u1",
+    "u2",
+    "u3",
+    "u4",
+    "u5"
+   ],
+   "orthonormality_max_abs_dev": 2.1517632655807384e-08,
+   "not_well_determined": [
+    "Kr",
+    "Xe"
+   ],
+   "sha256": "e539b03389524e562e5163065357103a0ee945ae2fea1fd4f2b4a0c1bed9de8d"
+  },
+  "structural_network/86el_Nel6.csv": {
+   "route": "net",
+   "dim": 6,
+   "columns": [
+    "element",
+    "well_determined",
+    "u1",
+    "u2",
+    "u3",
+    "u4",
+    "u5",
+    "u6"
+   ],
+   "orthonormality_max_abs_dev": 5.266135483239509e-08,
+   "not_well_determined": [
+    "Kr",
+    "Xe"
+   ],
+   "sha256": "7dbe469d412aacc0ced275f518e6134189a8638273ff9d5370eca62a12c38b76"
+  },
+  "structural_network/86el_Nel8.csv": {
+   "route": "net",
+   "dim": 8,
+   "columns": [
+    "element",
+    "well_determined",
+    "u1",
+    "u2",
+    "u3",
+    "u4",
+    "u5",
+    "u6",
+    "u7",
+    "u8"
+   ],
+   "orthonormality_max_abs_dev": 2.1029394114968625e-08,
+   "not_well_determined": [
+    "Kr",
+    "Xe"
+   ],
+   "sha256": "a1ec318e04bc990034f51d12969c218cfe1b37514ed256817b22287a39fb0a3b"
+  },
+  "composition/86el_Nel1.csv": {
+   "route": "comp",
+   "dim": 1,
+   "columns": [
+    "element",
+    "z1"
+   ],
+   "orthonormality_max_abs_dev": 8.03677382421597e-08,
+   "sha256": "01eaa5b1f54e99b44714306a80949198ec6b8fb20ed1a61154de3e5b9a1f2550"
+  },
+  "composition/86el_Nel12.csv": {
+   "route": "comp",
+   "dim": 12,
+   "columns": [
+    "element",
+    "z1",
+    "z2",
+    "z3",
+    "z4",
+    "z5",
+    "z6",
+    "z7",
+    "z8",
+    "z9",
+    "z10",
+    "z11",
+    "z12"
+   ],
+   "orthonormality_max_abs_dev": 1.9833745867892105e-07,
+   "sha256": "199f15d6ccdaae16f9d546883d8d078db9ceb9a86fb80cf19a5cbd58217f7dac"
+  },
+  "composition/86el_Nel16.csv": {
+   "route": "comp",
+   "dim": 16,
+   "columns": [
+    "element",
+    "z1",
+    "z2",
+    "z3",
+    "z4",
+    "z5",
+    "z6",
+    "z7",
+    "z8",
+    "z9",
+    "z10",
+    "z11",
+    "z12",
+    "z13",
+    "z14",
+    "z15",
+    "z16"
+   ],
+   "orthonormality_max_abs_dev": 1.6794872637060365e-07,
+   "sha256": "7158c33764d2e9ccf5a4da13d50fe67f15bb16313cd1f9490fec127cc1a19da1"
+  },
+  "composition/86el_Nel2.csv": {
+   "route": "comp",
+   "dim": 2,
+   "columns": [
+    "element",
+    "z1",
+    "z2"
+   ],
+   "orthonormality_max_abs_dev": 1.5198055092202623e-07,
+   "sha256": "51eceb6eeaa4225f1e2f2f166cdc758ea2f4f9f2c493ed2ed9d57a33eee00b30"
+  },
+  "composition/86el_Nel24.csv": {
+   "route": "comp",
+   "dim": 24,
+   "columns": [
+    "element",
+    "z1",
+    "z2",
+    "z3",
+    "z4",
+    "z5",
+    "z6",
+    "z7",
+    "z8",
+    "z9",
+    "z10",
+    "z11",
+    "z12",
+    "z13",
+    "z14",
+    "z15",
+    "z16",
+    "z17",
+    "z18",
+    "z19",
+    "z20",
+    "z21",
+    "z22",
+    "z23",
+    "z24"
+   ],
+   "orthonormality_max_abs_dev": 2.91798029072865e-07,
+   "sha256": "beaf64e9d772e5855eb25a17862a86c0ce032ad1236d9314b685249f78460a85"
+  },
+  "composition/86el_Nel3.csv": {
+   "route": "comp",
+   "dim": 3,
+   "columns": [
+    "element",
+    "z1",
+    "z2",
+    "z3"
+   ],
+   "orthonormality_max_abs_dev": 6.257058382530545e-08,
+   "sha256": "59c502e158f4b14e3c5751eac39dae23edf10eea9ca72ccbca21b076d177e8d9"
+  },
+  "composition/86el_Nel32.csv": {
+   "route": "comp",
+   "dim": 32,
+   "columns": [
+    "element",
+    "z1",
+    "z2",
+    "z3",
+    "z4",
+    "z5",
+    "z6",
+    "z7",
+    "z8",
+    "z9",
+    "z10",
+    "z11",
+    "z12",
+    "z13",
+    "z14",
+    "z15",
+    "z16",
+    "z17",
+    "z18",
+    "z19",
+    "z20",
+    "z21",
+    "z22",
+    "z23",
+    "z24",
+    "z25",
+    "z26",
+    "z27",
+    "z28",
+    "z29",
+    "z30",
+    "z31",
+    "z32"
+   ],
+   "orthonormality_max_abs_dev": 2.473333214902951e-07,
+   "sha256": "bbdf67ef91e5765843fc5c1b7821ff71e02cdfffb2287ab7ec6e7cbe2f53cd77"
+  },
+  "composition/86el_Nel4.csv": {
+   "route": "comp",
+   "dim": 4,
+   "columns": [
+    "element",
+    "z1",
+    "z2",
+    "z3",
+    "z4"
+   ],
+   "orthonormality_max_abs_dev": 6.761094051288552e-08,
+   "sha256": "76d5a6ff113f7588d448a9cfe8f2e767211e5bbe1970a4833831a4401c7b138d"
+  },
+  "composition/86el_Nel6.csv": {
+   "route": "comp",
+   "dim": 6,
+   "columns": [
+    "element",
+    "z1",
+    "z2",
+    "z3",
+    "z4",
+    "z5",
+    "z6"
+   ],
+   "orthonormality_max_abs_dev": 2.406566741441907e-07,
+   "sha256": "2ec3e7ba11d8f977b807d9007c17e269c8fbe97a74bd016b9140fde8e7548804"
+  },
+  "composition/86el_Nel8.csv": {
+   "route": "comp",
+   "dim": 8,
+   "columns": [
+    "element",
+    "z1",
+    "z2",
+    "z3",
+    "z4",
+    "z5",
+    "z6",
+    "z7",
+    "z8"
+   ],
+   "orthonormality_max_abs_dev": 2.2168637625608056e-07,
+   "sha256": "fc62dc29cab24a6cf4739de037e85fecb5d7ddc94af55951b56170f458b953be"
+  }
+ },
+ "archive_files": {
+  "ARCHIVE_README.md": "3d420b5c7ba26b1e7022f6d3fd71f2e994b5798437a2321cf56ade2cc3124f04",
+  "ARCHIVE_LICENSE.txt": "e173c81acb08fdde66637b389b8f0d3820dd9544cd0ddcac6d1783ea2ff0c960"
+ }
+}
