@@ -51,6 +51,16 @@ If neither is provided, the API looks in:
 
 Checksums are verified by default before the weights are loaded. Use `verify_checksums=False` only for local development.
 
+## Lattice handling
+
+`R_ext` does not store the six lattice parameters explicitly. It stores a length scale and the lattice AMD block. Decoder inference first runs the lattice-recovery routine on that block, producing a primitive six-component cell vector `[a, b, c, alpha, beta, gamma]`. This recovery step is part of the decoder.
+
+The learned atom-count/space-group, Wyckoff, and transport models are conditioned on that recovered cell vector because they were trained in that form. This is a reparameterisation of information already present in `R_ext`, not ground-truth lattice input. In the evaluation caches, the field `lattice_params` contains this recovered cell; the separate field `pymatgen_prim_params` is only a comparison quantity and is not used by the evaluation pipeline.
+
+The recovered primitive cell is not necessarily the final reconstructed cell. For each candidate space group, the pipeline also fits the conventional-cell lattice degrees of freedom so that the primitive lattice AMD matches the target. For triclinic candidates, the Niggli-reduced recovered cell can be used directly because any cell is admissible. Thus the lattice is decoded in two stages: primitive-cell recovery from the lattice fingerprint, followed by space-group-constrained lattice fitting.
+
+Lattice recovery can fail for a small fraction of anisotropic inputs at `k_lat = 50`. In the research evaluation these rows are recorded as `lattice_not_recovered`; in the user API they raise `LatticeRecoveryError`.
+
 ## User-facing inference API
 
 For a structure already encoded as a flat k = 50 `R_ext` vector:
@@ -59,12 +69,12 @@ For a structure already encoded as a flat k = 50 `R_ext` vector:
 from xtaldist.decoder import CrystalDecoder
 
 decoder = CrystalDecoder.from_pretrained("/path/to/decoder-artifacts")
-result = decoder.decode(rext_vector, lattice_params=lattice_params)
+result = decoder.decode(rext_vector)
 print(result.success)
 print(result.structure)
 ```
 
-`lattice_params` is the six-component primitive-cell vector `[a, b, c, alpha, beta, gamma]`. If it is omitted, the API attempts to recover it from the lattice AMD block. Recovery can fail for a small fraction of inputs; in that case the caller must provide lattice parameters explicitly.
+No lattice parameters are supplied in normal use. The optional `precomputed_recovered_lattice_params` argument exists only for exact compatibility with evaluation-cache rows whose lattice recovery was already performed. It must not be ground-truth lattice parameters. The provenance of the lattice input is recorded in `result.metadata["lattice_params_source"]`.
 
 For a pymatgen structure round trip:
 
@@ -85,7 +95,7 @@ The result object contains:
 - `candidates`: reconstructed candidates that were attempted;
 - `predicted_n`, `predicted_sg` and corresponding class probabilities;
 - `composition_histogram`: composition recovered by the non-negative least-squares composition model;
-- `metadata`: surviving `(N, SG)` pairs, device, elapsed time, and candidate-enumeration statistics.
+- `metadata`: surviving `(N, SG)` pairs, lattice-input provenance, device, elapsed time, and candidate-enumeration statistics.
 
 ## Numerical configuration
 

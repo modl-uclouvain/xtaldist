@@ -56,7 +56,7 @@ Decoder inference, once the separate weight bundle is installed, uses:
 from xtaldist.decoder import CrystalDecoder
 
 decoder = CrystalDecoder.from_pretrained()  # uses XTALDIST_DECODER_HOME
-result = decoder.decode(rext_vector, lattice_params=lattice_params)
+result = decoder.decode(rext_vector)
 print(result.structure)
 ```
 

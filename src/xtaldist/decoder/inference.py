@@ -75,6 +75,7 @@ class PreparedRext:
     structure: Structure | None = None
     lattice_residual: float | None = None
     input_composition_histogram: np.ndarray | None = None
+    lattice_params_source: str = "recovered"
 
 
 @dataclass
@@ -289,11 +290,16 @@ class CrystalDecoder:
         self,
         vector: Iterable[float],
         *,
-        lattice_params: Iterable[float] | None = None,
+        precomputed_recovered_lattice_params: Iterable[float] | None = None,
         structure: Structure | None = None,
         input_composition_histogram: np.ndarray | None = None,
     ) -> PreparedRext:
-        """Validate a flat ``R_ext`` vector and recover/provide its lattice input."""
+        """Validate a flat ``R_ext`` vector and recover its lattice input.
+
+        ``precomputed_recovered_lattice_params`` is only for exact compatibility
+        with cache rows whose lattice recovery was already performed. It must not
+        be ground-truth lattice parameters.
+        """
         self._ensure_loaded()
         dims = self.model_dimensions
         vec = np.asarray(vector, dtype=np.float32)
@@ -303,16 +309,17 @@ class CrystalDecoder:
                 f"Expected a 1D R_ext vector of length {expected} for the k=50 decoder; "
                 f"got shape {vec.shape}"
             )
-        if lattice_params is None:
+        if precomputed_recovered_lattice_params is None:
             lp, residual = self._recover_lattice_params(vec)
+            lattice_source = "recovered"
         else:
-            lp = np.asarray(lattice_params, dtype=np.float32)
+            lp = np.asarray(precomputed_recovered_lattice_params, dtype=np.float32)
             residual = None
+            lattice_source = "precomputed_recovered"
         if lp.shape != (6,) or not np.isfinite(lp).all():
             raise LatticeRecoveryError(
                 "Decoder inference requires finite recovered primitive lattice parameters "
-                "[a, b, c, alpha, beta, gamma]. Supply lattice_params explicitly or use a "
-                "representation whose lattice AMD can be recovered."
+                "[a, b, c, alpha, beta, gamma]."
             )
         return PreparedRext(
             vector=vec,
@@ -320,6 +327,7 @@ class CrystalDecoder:
             structure=structure,
             lattice_residual=residual,
             input_composition_histogram=input_composition_histogram,
+            lattice_params_source=lattice_source,
         )
 
     def _recover_lattice_params(self, vector: np.ndarray) -> tuple[np.ndarray, float]:
@@ -483,9 +491,6 @@ class CrystalDecoder:
             if cfg.lattice_source == "recovered" and recovered is not None:
                 pair_lat_params = recovered
                 cell_source = "recovered"
-            if pair_lat_params is None and recovered is not None:
-                pair_lat_params = recovered
-                cell_source = "recovered"
             if pair_lat_params is None:
                 geom_results.append(
                     DecodeCandidate(rank + 1, int(cand["n"]), int(cand["sg"]), float(joint_scores[ci]),
@@ -582,6 +587,7 @@ class CrystalDecoder:
                 "device": str(device),
                 "composition_source": cfg.composition_source,
                 "retrieval": bool(self._retriever is not None),
+                "lattice_params_source": prepared.lattice_params_source,
             },
         )
 
@@ -700,10 +706,10 @@ def decode_rext(
     vector: Iterable[float],
     artifact_root: str | Path | None = None,
     *,
-    lattice_params: Iterable[float] | None = None,
+    precomputed_recovered_lattice_params: Iterable[float] | None = None,
     **kwargs: Any,
 ) -> DecodeResult:
     """Convenience one-shot decoding of a flat k=50 ``R_ext`` vector."""
     return CrystalDecoder.from_pretrained(artifact_root, **kwargs).decode(
-        vector, lattice_params=lattice_params
+        vector, precomputed_recovered_lattice_params=precomputed_recovered_lattice_params
     )
