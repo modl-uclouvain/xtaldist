@@ -42,11 +42,13 @@ TRANSPORT_K50 = ArtifactSpec(
     sha256="24e6c6a237fe2e3ab29634ef4b57c9a8d744b5425aed807b9b3d134dddd9842d",
     size_bytes=61_308_925,
 )
-RETRIEVAL_K50_PKL = ArtifactSpec(
-    key="retrieval_index_k50_legacy_pickle",
-    relative_path="retrieval/retrieval_index_k50.pkl",
-    sha256="6184ea1ff45f269d3d6918688c6617db618ee80b0737fbaa03e44f59c979266c",
-    size_bytes=155_739_907,
+# Retrieval initialiser: the paper's index (retrieval_index_k50.pkl, sha256 6184ea1f...) converted to flat arrays
+# without pickled objects (coord_diffusion/retrieval.py save_npz / load_npz; identical on reload, 2026-12-07).
+RETRIEVAL_K50 = ArtifactSpec(
+    key="retrieval_index_k50",
+    relative_path="retrieval/retrieval_index_k50.npz",
+    sha256="d209b7167e37c5fc8b9876afd5270c9f2168f63e4a0afecec71612be0e290f90",
+    size_bytes=74_007_769,
     required=False,
 )
 
@@ -119,16 +121,15 @@ class DecoderArtifacts:
 
         retrieval = None
         if include_retrieval:
-            rp = root_path / RETRIEVAL_K50_PKL.relative_path
+            rp = root_path / RETRIEVAL_K50.relative_path
             if not rp.exists():
                 raise DecoderArtifactError(
                     f"Retrieval initialiser was requested but {rp} does not exist. "
-                    "The public retrieval format is not final; the legacy pickle is "
-                    "not part of the minimal inference bundle."
+                    "Download the decoder artefact bundle, which includes the retrieval index."
                 )
             if verify_checksums and (
-                rp.stat().st_size != RETRIEVAL_K50_PKL.size_bytes
-                or sha256_file(rp) != RETRIEVAL_K50_PKL.sha256
+                rp.stat().st_size != RETRIEVAL_K50.size_bytes
+                or sha256_file(rp) != RETRIEVAL_K50.sha256
             ):
                 raise DecoderArtifactError(
                     f"Retrieval index checksum verification failed for {rp}"
@@ -150,5 +151,5 @@ def expected_layout(root: str | Path | None = None) -> str:
     lines = [str(root_path) + "/"]
     for spec in MODEL_SPECS:
         lines.append(f"  {spec.relative_path}")
-    lines.append(f"  {RETRIEVAL_K50_PKL.relative_path}   # optional legacy retrieval index")
+    lines.append(f"  {RETRIEVAL_K50.relative_path}   # optional retrieval index")
     return "\n".join(lines)

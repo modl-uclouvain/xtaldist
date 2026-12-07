@@ -366,15 +366,25 @@ def reduce_to_primitive(
                 return False
         return True
 
-    translations = [t for t in cand if is_symmetry_translation(t)]
-    n_trans = len(translations)
+    # Distinct symmetry translations modulo the cell, counted as in
+    # ``primitive_lattice``: each translation is found once per atom pair it
+    # maps, so copies within 2*tol are merged, and the identity (never a
+    # candidate) is added to the count.
+    translations = []
+    for t in cand:
+        if not is_symmetry_translation(t):
+            continue
+        d = np.mod(t - np.array(translations).reshape(-1, 3) + 0.5, 1.0) - 0.5
+        if not (np.linalg.norm(d @ cell, axis=1) < 2 * tol).any():
+            translations.append(t)
+    n_trans = len(translations) + 1
 
     # Recover primitive lattice
     gens = [t @ cell for t in translations if np.linalg.norm(t @ cell) > tol]
     gens.extend(list(cell))
     gens = np.array(gens)
     target_vol = abs(np.linalg.det(cell)) / n_trans
-    reduced = _lll_reduce_rectangular(gens, min_norm=tol)
+    reduced = _lll_reduce_rectangular(gens, min_norm=len(gens) * tol)
     prim_cell = _select_primitive(reduced, target_vol, tol)
     # _select_primitive's fallback can return a cell of the wrong volume (near-duplicate translations of a slightly
     # distorted cell, e.g. MP-20 mp-504723 at tol 1e-4: volume 0, and the neighbour search then exhausts memory).
@@ -494,6 +504,201 @@ def _cross_terms(T, sa, sb, tol):
     return sorted(gs)
 
 
+def _enum_shortest(C: np.ndarray, k: int):
+    """Exact k shortest nonzero vectors of the lattice with basis rows ``C``.
+
+    LLL-reduces the basis, bounds each integer coordinate by r / height (the
+    perpendicular distance between lattice planes), and grows r until at least k
+    vectors lie inside it. Returns ``(lengths, N)`` with ``N`` the integer
+    coordinates in the basis ``C`` (``lengths = |N @ C|``, sorted ascending).
+    Unlike a fixed ``n_shell`` cube, this stays exact for elongated or skewed
+    cells."""
+    C = np.asarray(C, float)
+    B = _lll_reduce(C)
+    U = np.rint(B @ np.linalg.inv(C))
+    vol = abs(np.linalg.det(B))
+    h = np.array([vol / np.linalg.norm(np.cross(B[(i + 1) % 3], B[(i + 2) % 3]))
+                  for i in range(3)])
+    r = 1.05 * np.max(np.linalg.norm(B, axis=1))
+    for _ in range(40):
+        nb = np.floor(r / h).astype(int)
+        if np.prod(2 * nb + 1) > 4_000_000:
+            raise RuntimeError("lattice enumeration too large; degenerate cell")
+        g = [np.arange(-n, n + 1) for n in nb]
+        M = np.stack(np.meshgrid(*g, indexing="ij"), -1).reshape(-1, 3)
+        M = M[np.any(M != 0, axis=1)]
+        L = np.linalg.norm(M @ B, axis=1)
+        inside = L <= r
+        if inside.sum() >= k:
+            o = np.argsort(L[inside], kind="stable")[:k]
+            return L[inside][o], (M[inside][o] @ U)
+        r *= 1.5
+    raise RuntimeError("lattice enumeration did not converge")
+
+
+def _spectrum_residual(C: np.ndarray, la: np.ndarray) -> float:
+    return float(np.linalg.norm(_enum_shortest(C, len(la))[0] - la))
+
+
+def _polish(C0, la, volume=None, n_outer=30):
+    """Least-squares fit of a lower-triangular cell to the length spectrum.
+
+    Alternates (i) assigning integer vectors: the exact k shortest of the current
+    cell, sorted, matched to the sorted targets, and (ii) a smooth least-squares
+    fit of the cell parameters with that assignment held fixed (analytic
+    Jacobian). Optionally adds a volume residual (det C)^(1/3) - V^(1/3), which
+    is what pins the cell when the spectrum alone does not (a basis vector
+    longer than every entry of ``la``)."""
+    from scipy.optimize import least_squares
+
+    k = len(la)
+    vs = None if volume is None else float(volume) ** (1.0 / 3.0)
+    C0 = np.linalg.cholesky(C0 @ C0.T)   # canonical lower-triangular, positive diag
+    p = _params_from_cell(C0)
+    best = (C0, _spectrum_residual(C0, la))
+    seen = set()
+    idx = [(0, 0), (1, 0), (1, 1), (2, 0), (2, 1), (2, 2)]
+    for _ in range(n_outer):
+        C = _cell_from_params(p)
+        try:
+            _, N = _enum_shortest(C, k)
+        except (RuntimeError, np.linalg.LinAlgError):
+            break
+        key = N.astype(np.int64).tobytes()
+        if key in seen:
+            break
+        seen.add(key)
+
+        def fun(q, N=N):
+            Cq = _cell_from_params(q)
+            r = np.linalg.norm(N @ Cq, axis=1) - la
+            if vs is not None:
+                r = np.append(r, np.cbrt(q[0] * q[2] * q[5]) - vs)
+            return r
+
+        def jac(q, N=N):
+            Cq = _cell_from_params(q)
+            V = N @ Cq
+            Ln = np.maximum(np.linalg.norm(V, axis=1), 1e-12)
+            J = np.stack([N[:, i] * V[:, j] / Ln for i, j in idx], 1)
+            if vs is not None:
+                d = q[0] * q[2] * q[5]
+                c = np.cbrt(d) / (3 * d) if d != 0 else 0.0
+                row = np.zeros(6)
+                row[0], row[2], row[5] = c * q[2] * q[5], c * q[0] * q[5], c * q[0] * q[2]
+                J = np.vstack([J, row])
+            return J
+
+        sol = least_squares(fun, p, jac=jac, method="lm", xtol=1e-15, ftol=1e-15,
+                            gtol=1e-15, max_nfev=400)
+        p = sol.x
+        Cn = _cell_from_params(p)
+        if abs(np.linalg.det(Cn)) < 1e-10:
+            break
+        Cn = np.linalg.cholesky(Cn @ Cn.T)
+        p = _params_from_cell(Cn)
+        err = _spectrum_residual(Cn, la)
+        if volume is not None:
+            err = float(np.hypot(err, np.cbrt(abs(np.linalg.det(Cn))) - vs))
+        if err < best[1]:
+            best = (Cn, err)
+        if err < 1e-12:
+            break
+    return best
+
+
+def _multiset_minus(T, S, tol):
+    """Remove the multiset ``S`` from sorted ``T`` (values matched within a
+    tolerance that grows with the value, since harmonics accumulate error)."""
+    used = np.zeros(len(T), bool)
+    for s in np.sort(S):
+        t = tol * max(1.0, s / T[0])
+        i = np.searchsorted(T, s - t)
+        while i < len(T) and T[i] <= s + t:
+            if not used[i]:
+                used[i] = True
+                break
+            i += 1
+    return T[~used]
+
+
+def _plane_spectrum(s1, s2, g12, tmax):
+    """Squared lengths (with multiplicity) of the 2-D lattice (s1, s2, g12) up to tmax."""
+    G = np.array([[s1, g12], [g12, s2]])
+    area = np.sqrt(max(np.linalg.det(G), 1e-300))
+    n1 = int(np.ceil(np.sqrt(tmax * s2) / area)) + 1
+    n2 = int(np.ceil(np.sqrt(tmax * s1) / area)) + 1
+    i, j = np.meshgrid(np.arange(-n1, n1 + 1), np.arange(-n2, n2 + 1), indexing="ij")
+    q = s1 * i ** 2 + 2 * g12 * i * j + s2 * j ** 2
+    q = q[(i != 0) | (j != 0)]
+    return np.sort(q[q <= tmax])
+
+
+def _successive_minima_grams(T, tol, volume=None, n_alt=2, n_grid=9):
+    """Gram-matrix seeds built from the successive minima read off the spectrum.
+
+    In 3-D the successive minima form a basis, so: s1 = shortest length^2;
+    s2 = shortest one that is not a harmonic m^2 s1; s3 = shortest one left after
+    removing the whole spectrum of the (s1, s2, g12) plane. Off-diagonals come from
+    the parallelogram law (``_cross_terms``). When a cross term is absent from the
+    truncated spectrum, or s3 itself lies beyond it (an elongated cell), the
+    missing values are scanned on a grid within the reduction bounds and, if
+    ``volume`` is known, the height is fixed by it."""
+    s1 = T[0]
+    tmax = T[-1]
+    out = []
+    # remove the line +-m a (two entries per harmonic) as a multiset, so a second
+    # vector of the same length as a (|a| = |b|) is kept as a candidate for s2
+    harm = np.repeat([m * m * s1 for m in range(1, int(np.sqrt(tmax / s1)) + 2)], 2)
+    rest2 = _multiset_minus(T, harm, tol)
+    s2c = list(np.unique(np.round(rest2, 10))[:n_alt])
+
+    def offd(sa, sb):
+        g = _cross_terms(T, sa, sb, tol)
+        if g:
+            return g
+        lim = 0.5 * min(sa, sb)
+        return list(np.linspace(-lim, lim, n_grid))
+
+    def offd3(sa, sb):
+        # c-row terms: |c +- a| may fall beyond the truncated spectrum, so also take
+        # one-sided values g = (sa + sb - |c - a|^2) / 2 and a coarse grid
+        lim = 0.5 * min(sa, sb)
+        g = set(_cross_terms(T, sa, sb, tol))
+        for v in T:
+            gv = 0.5 * (sa + sb - v)
+            if abs(gv) <= lim + tol:
+                g.add(round(gv, 8))
+                g.add(round(-gv, 8))
+        g.update(np.round(np.linspace(-lim, lim, 5), 8))
+        return sorted(g)
+
+    for s2 in s2c:
+        for g12 in offd(s1, s2):
+            if s1 * s2 - g12 * g12 <= 0:
+                continue
+            rest = _multiset_minus(T, _plane_spectrum(s1, s2, g12, tmax + tol), tol)
+            area2 = s1 * s2 - g12 * g12
+            if len(rest) == 0:
+                # third vector beyond the spectrum: only the volume can fix it
+                h2 = (volume ** 2 / area2) if volume is not None else 1.21 * tmax
+                s3c = [None]
+            else:
+                s3c = list(np.unique(np.round(rest, 10))[:n_alt])
+            for s3 in s3c:
+                if s3 is None:
+                    # c perpendicular to the (a, b) plane, height from the volume
+                    G = np.array([[s1, g12, 0.0], [g12, s2, 0.0], [0.0, 0.0, h2]])
+                    out.append(G)
+                    continue
+                for g13 in offd3(s1, s3):
+                    for g23 in offd3(s2, s3):
+                        G = np.array([[s1, g12, g13], [g12, s2, g23], [g13, g23, s3]])
+                        if np.linalg.eigvalsh(G)[0] > 0:
+                            out.append(G)
+    return out
+
+
 def recover_lattice(
     amd_lat,
     *,
@@ -501,161 +706,97 @@ def recover_lattice(
     tol_rel: float = 3e-3,
     n_random: int = 40,
     seed: int = 0,
+    volume: Optional[float] = None,
     max_comb_seeds: int = 200,
     time_budget: float | None = None,
     k_loss: int | None = None,
 ) -> tuple[np.ndarray, float]:
     """Recover a lower-triangular cell whose lattice AMD matches ``amd_lat``.
 
-    ``amd_lat`` is the sorted list of shortest lattice-vector lengths (the lattice
-    block of ``R``, i.e. ``a0_lat * lattice_shape``). Returns ``(cell, residual)``
-    with ``residual = || lattice_amd(cell) - amd_lat ||`` (~0 on success). Robust
-    across Bravais classes; pure numpy/scipy (no JAX).
+    ``amd_lat`` is the sorted list of shortest lattice-vector lengths (for
+    example the lattice block of ``R``, or ``AMD_lat_norm`` = AMD_lat / V^(1/3)).
+    Returns ``(cell, residual)`` with ``residual = || lattice_amd(cell) - amd_lat ||``
+    computed by exact enumeration (~0 on success).
 
-    ``max_comb_seeds`` caps the number of combinatorial candidate seeds.
-    ``time_budget`` (seconds) sets a soft deadline — checked between seeds only.
-    ``k_loss`` truncates the loss to the first k_loss AMD entries (default: all).
-    Use a large AMD for seed generation but a small k_loss to keep the
-    optimization landscape smooth for anisotropic lattices."""
-    from scipy.optimize import minimize
+    Algorithm: (1) deterministic Gram seeds from the successive minima read off
+    the spectrum (``_successive_minima_grams``); (2) each seed polished by a
+    least-squares fit with exact, adaptively enumerated integer assignments
+    (``_polish``); (3) only if the best residual exceeds 1e-4, ``n_random``
+    random multi-starts, each polished the same way.
+
+    ``volume``: the cell volume, if known. Pass ``volume=1.0`` for a
+    V^(1/3)-normalized spectrum such as ``AMD_lat_norm``. It is needed when a
+    reduced basis vector is longer than every entry of ``amd_lat`` (elongated
+    cells with few out-of-plane vectors in the first k): the spectrum then fits
+    a whole family of cells and only the volume selects the true height. The
+    in-plane offset of such a vector is not determined by the truncated spectrum
+    at all; the perpendicular choice is returned. Without ``volume`` the residual
+    is still ~0 but the returned height is arbitrary.
+
+    ``n_shell``, ``max_comb_seeds`` and ``k_loss`` are kept for backward
+    compatibility and are no longer used: enumeration is exact and adaptive.
+    ``time_budget`` (seconds) is checked between random multi-starts.
+    Pure numpy/scipy (no JAX).
+
+    Ported 2026-12-07 from G.-M. Rignanese's revision of 2026-12-06
+    (``GM_feedback/06_11_2026``); the previous seeding capped the combinatorial
+    search at ``max_comb_seeds`` candidates and missed the third basis vector of
+    elongated cells."""
     import time as _time
-
-    t_start = _time.time() if time_budget is not None else 0.0
-
-    la = np.asarray(amd_lat, float)
+    t_start = _time.time()
+    la = np.sort(np.asarray(amd_lat, float))
     k = len(la)
-    if k_loss is None:
-        k_loss = k
-    T = np.sort(la ** 2)
+    T = la ** 2
     tol = tol_rel * T[0]
-    s1 = T[0]
-    # Two-pass seed generation:
-    # Pass 1: window=200, s3 smallest-first — covers non-anisotropic and
-    #   moderately anisotropic cells (|c|^2 within first 200 spectrum entries).
-    # Pass 2: full spectrum, s3 largest-first — only if pass 1 found no seeds,
-    #   needed for highly anisotropic cells (c/a > 10 where |c|^2 is at index > 200).
-    seeds = []
-    Gc = []
+    vol_ok = volume is not None
 
-    # --- Pass 1 ---
-    window1 = min(200, len(T))
-    smalls1 = sorted({round(t, 8) for t in T[:window1]})
-    for s2 in smalls1:
-        if s2 < s1 - tol:
+    def score(C):
+        r = _spectrum_residual(C, la)
+        if vol_ok:
+            r = float(np.hypot(r, np.cbrt(abs(np.linalg.det(C))) - np.cbrt(volume)))
+        return r
+
+    cands = []
+    for G in _successive_minima_grams(T, tol, volume):
+        try:
+            C = np.linalg.cholesky(G)
+            cands.append((score(C), C))
+        except (np.linalg.LinAlgError, RuntimeError):
             continue
-        for s3 in smalls1:
-            if s3 < s2 - tol:
-                continue
-            for g12 in _cross_terms(T, s1, s2, tol):
-                for g13 in _cross_terms(T, s1, s3, tol):
-                    for g23 in _cross_terms(T, s2, s3, tol):
-                        G = np.array([[s1, g12, g13], [g12, s2, g23], [g13, g23, s3]])
-                        try:
-                            C = np.linalg.cholesky(G)
-                        except np.linalg.LinAlgError:
-                            continue
-                        Gc.append((float(np.linalg.norm(_lat_lengths(C, k, n_shell) ** 2 - T[:k])), C))
-                        if len(Gc) >= max_comb_seeds:
-                            break
-                    if len(Gc) >= max_comb_seeds:
-                        break
-                if len(Gc) >= max_comb_seeds:
-                    break
-            if len(Gc) >= max_comb_seeds:
-                break
-
-    # --- Pass 2 (only if pass 1 found no good seed) ---
-    # A "good" seed has full-k residual close to zero.  If the best seed from
-    # pass 1 has high residual, |c|^2 is likely outside the window (highly
-    # anisotropic), so we search the full spectrum with s3 largest-first.
-    pass1_best = min(Gc, key=lambda x: x[0])[0] if Gc else float('inf')
-    if pass1_best > 0.1 * T[0]:
-        Gc = []
-        smalls_full = sorted({round(t, 8) for t in T[:len(T)]})
-        smalls_desc = sorted(smalls_full, reverse=True)
-        for s2 in smalls_full:
-            if s2 < s1 - tol:
-                continue
-            for s3 in smalls_desc:
-                if s3 < s2 - tol:
-                    continue
-                for g12 in _cross_terms(T, s1, s2, tol):
-                    for g13 in _cross_terms(T, s1, s3, tol):
-                        for g23 in _cross_terms(T, s2, s3, tol):
-                            G = np.array([[s1, g12, g13], [g12, s2, g23], [g13, g23, s3]])
-                            try:
-                                C = np.linalg.cholesky(G)
-                            except np.linalg.LinAlgError:
-                                continue
-                            Gc.append((float(np.linalg.norm(_lat_lengths(C, k, n_shell) ** 2 - T[:k])), C))
-                            if len(Gc) >= max_comb_seeds:
-                                break
-                        if len(Gc) >= max_comb_seeds:
-                            break
-                    if len(Gc) >= max_comb_seeds:
-                        break
-                if len(Gc) >= max_comb_seeds:
-                    break
-
-    if not Gc:
-        raise InsufficientSpectrumError(
-            f"No combinatorial seeds found with k={k}. "
-            "Increase AMD k to capture more lattice vectors."
-        )
-    Gc.sort(key=lambda x: x[0])
-    comb_seeds = [_params_from_cell(C) for _, C in Gc[:8]]
-    seeds += comb_seeds
-
-    rng = np.random.default_rng(seed)
-    a0 = np.sqrt(s1)
-    seeds.append(np.array([a0, 0.0, a0, 0.0, 0.0, a0]))
-    for _ in range(n_random):
-        scale = a0 * rng.uniform(0.03, 1.0)
-        d = a0 * (0.9 + np.abs(rng.normal(0, 0.5, 3)))
-        o = rng.normal(0, scale, 3)
-        seeds.append(np.array([d[0], o[0], d[1], o[1], o[2], d[2]]))
-
-    def loss(p):
-        return float(np.sum((_lat_lengths(_cell_from_params(p), k_loss, n_shell) - la[:k_loss]) ** 2))
-
-    def loss_full(p):
-        return float(np.sum((_lat_lengths(_cell_from_params(p), k, n_shell) - la[:k]) ** 2))
+    cands.sort(key=lambda x: x[0])
 
     best = None
-    early_stop_tol = 1e-8 * T[0]
 
-    # Stage 1: optimize all seeds with k_loss (smooth landscape).
-    for p0 in seeds:
-        res = minimize(loss, p0, method="L-BFGS-B",
-                       options=dict(maxiter=500, ftol=1e-15, gtol=1e-12))
-        err = float(max(res.fun, 0.0)) ** 0.5
+    def consider(C0):
+        nonlocal best
+        try:
+            C, err = _polish(C0, la, volume)
+        except (np.linalg.LinAlgError, RuntimeError, ValueError):
+            return
         if best is None or err < best[1]:
-            best = (_cell_from_params(res.x), err)
-        if best[1] < early_stop_tol:
-            break
-        if time_budget is not None and _time.time() - t_start > time_budget:
+            best = (C, err)
+
+    for _, C0 in cands[:12]:
+        consider(C0)
+        if best is not None and best[1] < 1e-10:
             break
 
-    # Stage 2: if k_loss < k and result is imperfect, refine comb seeds with
-    # full k using bounded optimization to prevent c-axis drift.  Bounds keep
-    # each parameter within ±50% of the seed, which is enough to correct
-    # optimizer drift while staying in the correct basin.
-    if k_loss < k and best[1] >= early_stop_tol:
-        for p0 in comb_seeds:
+    if best is None or best[1] > 1e-4:
+        rng = np.random.default_rng(seed)
+        a0 = la[0]
+        for _ in range(n_random):
+            scale = a0 * rng.uniform(0.03, 1.0)
+            d = a0 * (0.9 + np.abs(rng.normal(0, 0.5, 3)))
+            o = rng.normal(0, scale, 3)
+            consider(_cell_from_params(np.array([d[0], o[0], d[1], o[1], o[2], d[2]])))
+            if best is not None and best[1] < 1e-10:
+                break
             if time_budget is not None and _time.time() - t_start > time_budget:
                 break
-            lo = np.minimum(p0 * 0.5, p0 * 2.0)
-            hi = np.maximum(p0 * 0.5, p0 * 2.0)
-            hi[np.abs(hi) < 1e-10] = 1e-10
-            lo[np.abs(lo) < 1e-10] = -1e-10
-            res2 = minimize(loss_full, p0, method="L-BFGS-B",
-                            bounds=list(zip(lo, hi)),
-                            options=dict(maxiter=500, ftol=1e-15, gtol=1e-12))
-            err2 = float(max(res2.fun, 0.0)) ** 0.5
-            if err2 < best[1]:
-                best = (_cell_from_params(res2.x), err2)
-
-    return best
+    if best is None:
+        raise InsufficientSpectrumError(f"No cell could be fitted to the k={k} spectrum.")
+    C, _ = best
+    return C, _spectrum_residual(C, la)
 
 
 def recover_lattice_from_rep(R, k: int, **kwargs) -> tuple[np.ndarray, float]:

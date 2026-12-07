@@ -12,9 +12,14 @@ import pytest
 from pymatgen.core import Lattice, Structure
 
 from xtaldist.embeddings import Embedding, load_embeddings, load_gm_element_space
+from xtaldist.embeddings import _DATA as _XTALDIST_DATA
+
+
+def _xtaldist_data_dir():
+    return _XTALDIST_DATA
 
 REPO = Path(__file__).resolve().parents[1]
-GM_DIR = REPO / "data" / "gm_element_spaces"
+GM_DIR = _xtaldist_data_dir() / "gm_element_spaces"  # package data (wheel) or the checkout's data/
 CIFS = [REPO / "tests" / "cifs" / p for p in ("SrTiO3/mp-4651.cif", "PbTiO3/mp-20459.cif", "Nb3Ir.cif")]
 ROUTES = {"net": "structural_network", "comp": "composition"}
 
@@ -104,7 +109,7 @@ def test_generic_late_fusion_reproduces_rext(structures, b15g):
         reason="benchmark integration helper is distributed in xtaldist_SupportData",
     )
     for s in structures:
-        v = np.asarray(structure_to_rext(s, with_metadata=False).vector(), float)
+        v = np.asarray(structure_to_rext(s, k=40, with_metadata=False).vector(), float)
         aug = rf.build_augmented(s.cart_coords, np.zeros((len(s), 1)), 0.0)
         v[-5:] = rf.gauss_feature(s, float(rf.compute_amd(s, aug, 1, w_chem=0.0)[0]))
         w = b15g.late_vector(s, Embedding.MATTERVIAL_PCA, {"pca_dim": 15, "descriptor": "global_mean"},

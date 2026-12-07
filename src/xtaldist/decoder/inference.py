@@ -130,9 +130,10 @@ class CrystalDecoder:
         Verify SHA-256 checksums of the three model weights before loading.
     config : DecoderConfig, optional
         Numerical inference configuration.
-    allow_legacy_pickle_retrieval : bool
-        Permit the legacy pickle retrieval index.  This is disabled by default
-        because pickle is not a safe public data format.
+    use_retrieval : bool
+        Seed the coordinate fit with the free Wyckoff parameters of the nearest
+        training structures (the paper's retrieval configuration).  Requires the
+        retrieval index of the artefact bundle (``retrieval/retrieval_index_k50.npz``).
     """
 
     def __init__(
@@ -144,7 +145,6 @@ class CrystalDecoder:
         verify_checksums: bool = True,
         config: DecoderConfig | None = None,
         use_retrieval: bool = False,
-        allow_legacy_pickle_retrieval: bool = False,
     ) -> None:
         self.config = config or DecoderConfig()
         if self.config.composition_source not in {"recovered", "input"}:
@@ -155,7 +155,6 @@ class CrystalDecoder:
             raise ValueError("top_n and top_sg must be positive")
         if self.config.chem_scorer not in {"featuriser", "solver"}:
             raise ValueError("chem_scorer must be 'featuriser' or 'solver'")
-        self.allow_legacy_pickle_retrieval = allow_legacy_pickle_retrieval
         self.artifacts = artifacts or DecoderArtifacts.from_root(
             artifact_root,
             verify_checksums=verify_checksums,
@@ -248,12 +247,6 @@ class CrystalDecoder:
         )
 
         if self.use_retrieval:
-            if not self.allow_legacy_pickle_retrieval:
-                raise DecoderInferenceError(
-                    "The retrieval index is currently a pickle and is disabled by default. "
-                    "Pass allow_legacy_pickle_retrieval=True only if you trust its origin; "
-                    "the public release should use a safe non-pickle format."
-                )
             if self.artifacts.retrieval_index is None:
                 raise DecoderInferenceError("use_retrieval=True but no retrieval index artefact was provided")
             sys.path.insert(0, str(Path(__file__).resolve().parent / "coord_diffusion"))

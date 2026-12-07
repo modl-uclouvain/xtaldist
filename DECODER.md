@@ -112,16 +112,11 @@ For quicker exploratory inference, reduce `top_k_reconstruct`, disable `wide_sea
 
 ## Retrieval initialisation
 
-The optional retrieval index currently exists only as a Python pickle. Pickle is not a suitable public data format, so retrieval initialisation is disabled unless both files are present and the caller explicitly acknowledges the legacy format:
+The retrieval configuration seeds the coordinate fit with the free Wyckoff parameters of the training structures nearest in the geometric block of `R_ext` that share the candidate's space group and Wyckoff histogram. Its index ships in the artefact bundle as `retrieval/retrieval_index_k50.npz` (flat arrays, no pickled objects, checksum-verified on load):
 
 ```python
-decoder = CrystalDecoder.from_pretrained(
-    use_retrieval=True,
-    allow_legacy_pickle_retrieval=True,
-)
+decoder = CrystalDecoder.from_pretrained(use_retrieval=True)
 ```
-
-The public release should replace this with a safe, versioned parquet/npz-style artefact. Until then, the minimal supported inference path is coordinate search without retrieval.
 
 ## Research entry points
 

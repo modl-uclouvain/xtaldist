@@ -20,7 +20,11 @@ import warnings
 from typing import Optional, Tuple
 import numpy as np
 
-_DATA = Path(__file__).parent.parent.parent / "data"
+# Element tables: inside the installed package (wheel, public repository) or, in the development checkout, the
+# repository's data/ directory. Only one of the two exists in a given layout.
+_PKG_DATA = Path(__file__).parent / "data"
+_DATA = _PKG_DATA if _PKG_DATA.is_dir() else Path(__file__).parent.parent.parent / "data"
+DATA_DIR = _DATA  # public: directory of the element tables (global_mean_embeddings.h5, mod_petti.json, ...)
 
 
 class Embedding(Enum):
@@ -84,7 +88,7 @@ def load_jl_embeddings(
     ----------
     h5_path : Path, optional
         Path to the h5 file with element embeddings. If None, defaults to
-        ``XTALDIST/data/{descriptor}_embeddings.h5``.
+        ``xtaldist/data/{descriptor}_embeddings.h5`` (package data).
     jl_dim : int
         Target dimension after random projection. Default is 50.
     descriptor : str
@@ -208,7 +212,7 @@ def load_pca_embeddings(
     """Load high-dimensional element embeddings and project them with PCA.
 
     This is a PCA adapter for the MatterVial-style element embeddings stored in
-    XTALDIST/data. It mirrors the behaviour of ``load_element_embeddings`` in
+    the package data directory. It mirrors the behaviour of ``load_element_embeddings`` in
     xtaldist_inv but lives in the XTALDIST package so it can be reused by all
     callers (including xtaldist_inv).
 
@@ -216,7 +220,7 @@ def load_pca_embeddings(
     ----------
     h5_path : Path, optional
         Path to the h5 file with element embeddings. If None, defaults to
-        ``XTALDIST/data/{descriptor}_embeddings.h5``.
+        ``xtaldist/data/{descriptor}_embeddings.h5`` (package data).
     pca_dim : int
         Target dimension after PCA reduction. Default is 15.
     descriptor : str
@@ -279,7 +283,7 @@ def _mattervial_h5(
     ----------
     h5_path : Path, optional
         Path to the h5 file with element embeddings. If None, defaults to
-        ``XTALDIST/data/{descriptor}_embeddings.h5``.
+        ``xtaldist/data/{descriptor}_embeddings.h5`` (package data).
     descriptor : str
         Which descriptor set to use: ``global_mean``, ``global_std``,
         ``hull_mean`` or ``hull_std``. Only used when ``h5_path`` is None.

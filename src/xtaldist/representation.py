@@ -549,7 +549,7 @@ def structure_to_rep_late_fusion(
 
 def structure_to_rext(
     structure: Structure,
-    k: int = 40,
+    k: int = 50,
     *,
     chem_sort_mode: str = "off",
     sigmas: Optional[list[float]] = None,
@@ -569,7 +569,7 @@ def structure_to_rext(
     ============================ =========================================
     Block                        Paper-tested choice
     ============================ =========================================
-    ``k`` (neighbours)           40
+    ``k`` (neighbours)           50 (the SI linearity tests used 40)
     ``AMD_chem``                 MatterVial PCA-15  (``MATTERVIAL_PCA``)
     composition ``c``            MatterVial NMF-30  (``MATTERVIAL_NMF``)
     Gaussian ``g_Pettifor``      modified Pettifor scale (1-D)
@@ -587,8 +587,9 @@ def structure_to_rext(
     ----------
     structure : pymatgen Structure
     k : int
-        Number of neighbours (paper default 40). Increase for richer
-        lattice spectra at the cost of a longer vector.
+        Number of neighbours, also the lattice-block size k_lat (50, as in
+        the paper). Lattice recovery from fewer than 50 lengths is not unique
+        for elongated cells (c/a of about 3 or more).
     chem_sort_mode : {"off", "unrestricted", "fixed_cell"}
         Neighbour ordering for ``AMD_chem``.  ``"off"`` (spatially ordered)
         is the paper default; ``"unrestricted"`` / ``"fixed_cell"`` are the

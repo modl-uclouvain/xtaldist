@@ -1,0 +1,32 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the paper below."
+title: "xtaldist: interpretable and invertible structure-chemistry distance for crystals"
+type: software
+license: MIT
+repository-code: "https://github.com/rogeriog/xtaldist"
+authors:
+  - given-names: "Rogério"
+    family-names: "Almeida Gouvêa"
+    affiliation: "Institute of Condensed Matter and Nanosciences, Université Catholique de Louvain, Louvain-la-Neuve, Belgium"
+  - given-names: "Anand"
+    family-names: "Babu"
+    affiliation: "Institute of Condensed Matter and Nanosciences, Université Catholique de Louvain, Louvain-la-Neuve, Belgium"
+  - given-names: "Anfal"
+    family-names: "Anjum"
+    affiliation: "Institute of Condensed Matter and Nanosciences, Université Catholique de Louvain, Louvain-la-Neuve, Belgium"
+  - given-names: "Gian-Marco"
+    family-names: "Rignanese"
+    affiliation: "Institute of Condensed Matter and Nanosciences, Université Catholique de Louvain, Louvain-la-Neuve, Belgium; WEL Research Institute, Wavre, Belgium"
+preferred-citation:
+  type: article
+  title: "An Interpretable and Invertible Structure-Chemistry Distance for Crystals"
+  # ARXIV_ID: placeholder, to be filled once the preprint is posted (add "identifiers" with the arXiv DOI)
+  authors:
+    - given-names: "Rogério"
+      family-names: "Almeida Gouvêa"
+    - given-names: "Anand"
+      family-names: "Babu"
+    - given-names: "Anfal"
+      family-names: "Anjum"
+    - given-names: "Gian-Marco"
+      family-names: "Rignanese"
