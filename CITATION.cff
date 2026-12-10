@@ -3,7 +3,7 @@ message: "If you use this software, please cite the paper below."
 title: "xtaldist: interpretable and invertible structure-chemistry distance for crystals"
 type: software
 license: MIT
-repository-code: "https://github.com/rogeriog/xtaldist"
+repository-code: "https://github.com/modl-uclouvain/xtaldist"
 authors:
   - given-names: "Rogério"
     family-names: "Almeida Gouvêa"

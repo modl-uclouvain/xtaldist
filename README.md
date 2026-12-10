@@ -12,7 +12,7 @@ A reference implementation of the crystal decoder used with `R_ext` is included 
 ## Installation
 
 ```bash
-git clone git@github.com:rogeriog/xtaldist.git
+git clone git@github.com:modl-uclouvain/xtaldist.git
 cd xtaldist
 pip install -e .
 ```
@@ -77,7 +77,7 @@ See `DECODER.md` for the artifact layout, checksums, configuration, and current 
 Paper-specific benchmark scripts, result files, provenance metadata, and regeneration instructions are in the companion repository:
 
 ```text
-https://github.com/rogeriog/xtaldist_SupportData
+https://github.com/modl-uclouvain/xtaldist_SupportData
 ```
 
 Large model weights, caches, and raw datasets are not committed here. Their deposition or regeneration instructions are documented in the supporting-data repository.

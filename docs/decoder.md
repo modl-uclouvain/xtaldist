@@ -1,6 +1,6 @@
 # Crystal decoder
 
-The public decoder interface is documented in the repository-level [DECODER.md](https://github.com/rogeriog/xtaldist/blob/master/DECODER.md) file.
+The public decoder interface is documented in the repository-level [DECODER.md](https://github.com/modl-uclouvain/xtaldist/blob/master/DECODER.md) file.
 
 In short, install the decoder extra, unpack the separately distributed model-artifact bundle, set `XTALDIST_DECODER_HOME`, and use:
 
