@@ -29,7 +29,7 @@ os.environ['HDF5_USE_FILE_LOCKING'] = 'FALSE'
 
 # Add parent directory to path for imports
 # Main XTALDIST package (late-fusion AMD computation, embeddings, io)
-sys.path.insert(0, str(Path(__file__).parent.parent.parent / "XTALDIST" / "src"))
+sys.path.insert(0, str(Path(__file__).parent.parent.parent / "xtaldist-dev" / "src"))
 
 try:
     from pymatgen.core import Structure, Lattice
@@ -899,7 +899,8 @@ def collate_fn(batch: List[dict]) -> dict:
 if __name__ == "__main__":
     # Test the dataset on a small sample
     parquet_path = str(Path(__file__).parent / "data" / "alex_mp_20" / "val.parquet")
-    embedding_h5_path = "/path/to/xtaldist_workspace/xtaldist_development/XTALDIST/data/global_mean_embeddings.h5"
+    from xtaldist.embeddings import DATA_DIR
+    embedding_h5_path = str(DATA_DIR / "global_mean_embeddings.h5")
 
     dataset = AlexandriaDataset(
         parquet_path,
