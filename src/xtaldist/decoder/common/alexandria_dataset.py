@@ -231,11 +231,14 @@ def compute_r_vector_and_components(
     # k_lat=50 truncates the lattice spectrum, so recovery fails (no seed) or
     # converges to a wrong cell for ~2.4% of anisotropic cells; keep the row
     # and mark the recovered parameters as NaN.
+    # 2026-12-07: the primitive volume is part of R (lc_lat = V^(1/3)) and is
+    # passed to the revised recover_lattice, which needs it when the third
+    # basis vector lies beyond the k_lat lengths (elongated cells).
     from lattice_recovery import recover_lattice_from_amd
     from xtaldist.lattice import InsufficientSpectrumError
     target = rep.lc_lat * amd_lat
     try:
-        recovered_cell, residual = recover_lattice_from_amd(target)
+        recovered_cell, residual = recover_lattice_from_amd(target, volume=rep.lc_lat ** 3)
         ok = residual < 1e-3 * target[0]
     except InsufficientSpectrumError:
         ok = False

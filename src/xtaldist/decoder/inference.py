@@ -340,7 +340,9 @@ class CrystalDecoder:
             from xtaldist.lattice import recover_lattice
             from xtaldist.decoder.common.lattice_recovery import lattice_params_from_cell
 
-            cell, residual = recover_lattice(target)
+            # the primitive volume is part of R (lc_lat = V^(1/3)); the revised recover_lattice needs it when the
+            # third basis vector lies beyond the k_lat lengths (elongated cells), as in the paper's runs
+            cell, residual = recover_lattice(target, volume=lc_lat ** 3)
             if not np.isfinite(residual) or residual >= 1e-3 * float(target[0]):
                 raise LatticeRecoveryError(
                     f"Lattice recovery residual {residual:.6g} is too large for decoder inference"
