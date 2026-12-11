@@ -27,7 +27,7 @@ This installs torch, JAX, and the numerical dependencies needed by the reconstru
 
 ## Model artefacts
 
-The decoder weights are distributed separately from the source repository because they are immutable binary artefacts. The intended archival location is the Zenodo deposit associated with the paper; the DOI will be added before public release.
+The decoder weights are distributed separately from the source repository because they are immutable binary artefacts. They are deposited at Zenodo, https://doi.org/10.5281/zenodo.25093884.
 
 The minimal inference bundle contains three files:
 
@@ -124,7 +124,7 @@ The research evaluation scripts `eval_pipeline.py`, `eval_pipeline_pruned.py`, a
 
 ## Current release-candidate limitations
 
-- The Zenodo artefact DOI is not final, so the package does not yet perform automatic artefact download.
+- The package does not download the artefacts automatically; download them from https://doi.org/10.5281/zenodo.25093884.
 - The retrieval index format is unresolved.
 - The primitive-reduction issue documented in the development repository can affect featurisation of some non-primitive input cells. This is a known release blocker and is not hidden by the decoder API.
 - The stage-2 solver API is research-grade and is not part of the minimal inference interface.

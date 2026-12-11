@@ -7,7 +7,7 @@ The package provides two representations:
 - **R**, an early-fusion representation in which scaled elemental embeddings augment the spatial coordinates before the average minimum distance is computed;
 - **R_ext**, an extended late-fusion representation with separate geometric, lattice, composition, and spatially resolved chemical blocks.
 
-A reference implementation of the crystal decoder used with `R_ext` is included under `xtaldist.decoder`. It exposes a user-facing `CrystalDecoder` inference API. Model weights and large caches are not included in this repository; the minimal weight bundle is intended for the Zenodo paper-artifact deposit, with checksums and usage documented in `DECODER.md`.
+A reference implementation of the crystal decoder used with `R_ext` is included under `xtaldist.decoder`. It exposes a user-facing `CrystalDecoder` inference API. Model weights and large caches are not included in this repository; the weights are deposited at Zenodo (https://doi.org/10.5281/zenodo.25093884), with checksums and usage documented in `DECODER.md`.
 
 ## Installation
 
