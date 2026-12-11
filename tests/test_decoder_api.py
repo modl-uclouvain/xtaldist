@@ -91,3 +91,21 @@ def test_artifact_checksum_validation(tmp_path):
         with patch("xtaldist.decoder.artifacts.MODEL_SPECS", tuple(bad_specs)):
             with pytest.raises(DecoderArtifactError, match="checksum"):
                 DecoderArtifacts.from_root(tmp_path, verify_checksums=True)
+
+
+def test_download_artifacts_unpacks_bundle(tmp_path):
+    import tarfile
+
+    from xtaldist.decoder.artifacts import BUNDLE_TOPDIR, MODEL_SPECS, artifacts_present, download_artifacts
+
+    src = tmp_path / "src" / BUNDLE_TOPDIR
+    for spec in MODEL_SPECS:
+        (src / spec.relative_path).parent.mkdir(parents=True, exist_ok=True)
+        (src / spec.relative_path).write_bytes(b"x")
+    archive = tmp_path / "bundle.tar.gz"
+    with tarfile.open(archive, "w:gz") as tar:
+        tar.add(src, arcname=BUNDLE_TOPDIR)
+    root = tmp_path / "home"
+    assert not artifacts_present(root)
+    download_artifacts(root, url=archive.as_uri())
+    assert artifacts_present(root)

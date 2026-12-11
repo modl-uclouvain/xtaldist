@@ -1,16 +1,20 @@
 """Decoder artefact locations and integrity checks.
 
 The decoder weights are binary artefacts distributed separately from the source
-repository (Zenodo in the publication workflow).  This module does not download
-anything yet because the public DOI is not final; it defines the expected file
-layout, verifies checksums, and gives a single place where the inference API
-looks for the files.
+repository and deposited at Zenodo (https://doi.org/10.5281/zenodo.25093884).
+This module defines the expected file layout, downloads and unpacks the bundle,
+verifies checksums, and gives a single place where the inference API looks for
+the files.
 """
 
 from __future__ import annotations
 
 import hashlib
 import os
+import shutil
+import tarfile
+import tempfile
+import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -54,6 +58,10 @@ RETRIEVAL_K50 = ArtifactSpec(
 
 MODEL_SPECS = (NSG_K50, WYCKOFF_K50, TRANSPORT_K50)
 
+ZENODO_DOI = "10.5281/zenodo.25093884"
+BUNDLE_URL = "https://zenodo.org/records/25093884/files/xtaldist-decoder-k50.tar.gz?download=1"
+BUNDLE_TOPDIR = "xtaldist-decoder-k50"
+
 
 def default_decoder_home() -> Path:
     """Default local artefact directory.
@@ -82,6 +90,51 @@ class DecoderArtifactError(RuntimeError):
     """Raised when required decoder artefacts are missing or corrupted."""
 
 
+def artifacts_present(root: str | Path | None = None) -> bool:
+    """True if the three model weights exist under ``root``."""
+    root_path = Path(root).expanduser() if root is not None else default_decoder_home()
+    return all((root_path / spec.relative_path).exists() for spec in MODEL_SPECS)
+
+
+def download_artifacts(root: str | Path | None = None, url: str = BUNDLE_URL) -> Path:
+    """Download the decoder bundle from Zenodo and unpack it into ``root``.
+
+    ``root`` defaults to :func:`default_decoder_home`.  The bundle (about 740 MB)
+    unpacks to the layout of :func:`expected_layout`; checksums are verified when
+    the artefacts are loaded.
+    """
+    root_path = Path(root).expanduser() if root is not None else default_decoder_home()
+    root_path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=root_path.parent) as tmp:
+        archive = Path(tmp) / "bundle.tar.gz"
+        print(f"Downloading the xtaldist decoder artefacts (doi:{ZENODO_DOI}) to {root_path}")
+        try:
+            with urllib.request.urlopen(url) as resp, open(archive, "wb") as fh:
+                shutil.copyfileobj(resp, fh, length=1024 * 1024)
+        except OSError as exc:
+            raise DecoderArtifactError(
+                f"Download of the decoder artefacts from {url} failed ({exc}). Download the "
+                f"bundle from https://doi.org/{ZENODO_DOI}, unpack it, and set XTALDIST_DECODER_HOME."
+            ) from exc
+        out = Path(tmp) / "unpacked"
+        with tarfile.open(archive, "r:gz") as tar:
+            for member in tar.getmembers():
+                target = (out / member.name).resolve()
+                if not (member.isfile() or member.isdir()) or not target.is_relative_to(out.resolve()):
+                    raise DecoderArtifactError(f"Unexpected entry in the artefact bundle: {member.name}")
+            tar.extractall(out, **({"filter": "data"} if hasattr(tarfile, "data_filter") else {}))
+        src = out / BUNDLE_TOPDIR
+        if not src.is_dir():
+            raise DecoderArtifactError(f"The artefact bundle has no top-level directory {BUNDLE_TOPDIR}")
+        root_path.mkdir(parents=True, exist_ok=True)
+        for item in src.iterdir():
+            dest = root_path / item.name
+            if dest.exists():
+                shutil.rmtree(dest) if dest.is_dir() else dest.unlink()
+            shutil.move(str(item), str(dest))
+    return root_path
+
+
 @dataclass(frozen=True)
 class DecoderArtifacts:
     root: Path
@@ -103,8 +156,9 @@ class DecoderArtifacts:
         missing = [str(p) for p in paths.values() if not p.exists()]
         if missing:
             raise DecoderArtifactError(
-                "Decoder model weights were not found. Download and unpack the "
-                "xtaldist decoder artefact bundle, then either set "
+                "Decoder model weights were not found. Use CrystalDecoder.from_pretrained(), "
+                f"which downloads them, or download the bundle from https://doi.org/{ZENODO_DOI}, "
+                "unpack it, and either set "
                 "XTALDIST_DECODER_HOME or pass artifact_root. Missing files:\n  "
                 + "\n  ".join(missing)
             )

@@ -24,7 +24,7 @@ from typing import Any, Iterable
 import numpy as np
 from pymatgen.core import Lattice, Structure
 
-from .artifacts import DecoderArtifacts
+from .artifacts import DecoderArtifacts, artifacts_present, download_artifacts
 
 
 def rext_length(k: int, k_lat: int, comp_dim: int, gauss_dim: int) -> int:
@@ -178,8 +178,17 @@ class CrystalDecoder:
         self.device = None
 
     @classmethod
-    def from_pretrained(cls, artifact_root: str | Path | None = None, **kwargs) -> "CrystalDecoder":
-        """Construct a decoder from an unpacked pretrained-artifact directory."""
+    def from_pretrained(
+        cls, artifact_root: str | Path | None = None, *, download: bool = True, **kwargs
+    ) -> "CrystalDecoder":
+        """Construct a decoder from the pretrained artefacts.
+
+        If the weights are not found under ``artifact_root`` (default
+        ``XTALDIST_DECODER_HOME``, then ``~/.cache/xtaldist/decoder-k50``) and
+        ``download`` is true, the bundle is downloaded from Zenodo and unpacked there.
+        """
+        if download and kwargs.get("artifacts") is None and not artifacts_present(artifact_root):
+            download_artifacts(artifact_root)
         return cls(artifact_root, **kwargs)
 
     # ------------------------------------------------------------------

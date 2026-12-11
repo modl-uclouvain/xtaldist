@@ -55,7 +55,7 @@ Decoder inference, once the separate weight bundle is installed, uses:
 ```python
 from xtaldist.decoder import CrystalDecoder
 
-decoder = CrystalDecoder.from_pretrained()  # uses XTALDIST_DECODER_HOME
+decoder = CrystalDecoder.from_pretrained()  # downloads the weights from Zenodo on first use
 result = decoder.decode(rext_vector)
 print(result.structure)
 ```

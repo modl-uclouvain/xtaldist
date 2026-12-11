@@ -20,6 +20,7 @@ from .artifacts import (
     DecoderArtifactError,
     DecoderArtifacts,
     default_decoder_home,
+    download_artifacts,
     expected_layout,
 )
 
@@ -35,5 +36,6 @@ __all__ = [
     "DecoderArtifactError",
     "DecoderArtifacts",
     "default_decoder_home",
+    "download_artifacts",
     "expected_layout",
 ]

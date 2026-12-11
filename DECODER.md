@@ -37,13 +37,13 @@ The minimal inference bundle contains three files:
 | Wyckoff ranker | `models/wyckoff/checkpoints_wyckoff_ranker_k50_kcurr/best_model.pt` | `7b4a8b8a7b1770be2b305646270cd0ae0c741747220562830f07ba51c751b78f` |
 | site-species transport model | `models/transport/checkpoints_transport_k50/best_model.pt` | `24e6c6a237fe2e3ab29634ef4b57c9a8d744b5425aed807b9b3d134dddd9842d` |
 
-Unpack the artefact bundle, then either pass its root explicitly or set:
+`CrystalDecoder.from_pretrained()` downloads the bundle (about 740 MB) from Zenodo, https://doi.org/10.5281/zenodo.25093884, on first use when the weights are not found, and unpacks it into the artefact directory. To use a manually downloaded copy, unpack the bundle, then either pass its root explicitly or set:
 
 ```bash
 export XTALDIST_DECODER_HOME=/path/to/decoder-artifacts
 ```
 
-If neither is provided, the API looks in:
+If neither is provided, the API looks in (and downloads to):
 
 ```text
 ~/.cache/xtaldist/decoder-k50
@@ -122,7 +122,6 @@ decoder = CrystalDecoder.from_pretrained(use_retrieval=True)
 
 The research evaluation scripts `eval_pipeline.py`, `eval_pipeline_pruned.py`, and `reconstruct_optimize.py` remain in the package for provenance. They require evaluation caches, parquet labels, state directories, and benchmark-specific command-line arguments. They are not the recommended user interface; use `CrystalDecoder` for ordinary inference.
 
-## Current release-candidate limitations
+## Current limitations
 
-- The package does not download the artefacts automatically; download them from https://doi.org/10.5281/zenodo.25093884.
 - The stage-2 solver API is research-grade and is not part of the minimal inference interface.
