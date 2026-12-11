@@ -125,6 +125,4 @@ The research evaluation scripts `eval_pipeline.py`, `eval_pipeline_pruned.py`, a
 ## Current release-candidate limitations
 
 - The package does not download the artefacts automatically; download them from https://doi.org/10.5281/zenodo.25093884.
-- The retrieval index format is unresolved.
-- The primitive-reduction issue documented in the development repository can affect featurisation of some non-primitive input cells. This is a known release blocker and is not hidden by the decoder API.
 - The stage-2 solver API is research-grade and is not part of the minimal inference interface.
