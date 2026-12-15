@@ -20,7 +20,11 @@ authors:
 preferred-citation:
   type: article
   title: "An Interpretable and Invertible Structure-Chemistry Distance for Crystals"
-  # ARXIV_ID: placeholder, to be filled once the preprint is posted (add "identifiers" with the arXiv DOI)
+  url: "https://arxiv.org/abs/2612.22052"
+  identifiers:
+    - type: doi
+      value: "10.48550/arXiv.2612.22052"
+      description: "arXiv preprint"
   authors:
     - given-names: "Rogério"
       family-names: "Almeida Gouvêa"
