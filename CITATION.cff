@@ -5,8 +5,8 @@ type: software
 license: MIT
 repository-code: "https://github.com/modl-uclouvain/xtaldist"
 authors:
-  - given-names: "Rogério"
-    family-names: "Almeida Gouvêa"
+  - given-names: "Rogério Almeida"
+    family-names: "Gouvêa"
     affiliation: "Institute of Condensed Matter and Nanosciences, Université Catholique de Louvain, Louvain-la-Neuve, Belgium"
   - given-names: "Anand"
     family-names: "Babu"
@@ -26,8 +26,8 @@ preferred-citation:
       value: "10.48550/arXiv.2612.22052"
       description: "arXiv preprint"
   authors:
-    - given-names: "Rogério"
-      family-names: "Almeida Gouvêa"
+    - given-names: "Rogério Almeida"
+      family-names: "Gouvêa"
     - given-names: "Anand"
       family-names: "Babu"
     - given-names: "Anfal"
