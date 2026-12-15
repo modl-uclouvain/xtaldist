@@ -50,7 +50,7 @@ print(d["d_total"])
 
 Representation construction is exposed through `structure_to_rep`, `structure_to_rep_late_fusion`, and `structure_to_rext`.
 
-Decoder inference, once the separate weight bundle is installed, uses:
+Decoder inference uses:
 
 ```python
 from xtaldist.decoder import CrystalDecoder
@@ -60,7 +60,7 @@ result = decoder.decode(rext_vector)
 print(result.structure)
 ```
 
-See `DECODER.md` for the artifact layout, checksums, configuration, and current release-candidate limitations.
+See `DECODER.md` for the artifact layout, checksums, configuration, and current limitations.
 
 ## Repository layout
 
@@ -70,7 +70,7 @@ See `DECODER.md` for the artifact layout, checksums, configuration, and current 
 | `src/xtaldist/decoder/` | reference implementation of the `R_ext` decoder and optional stage-2 solver |
 | `tests/` | unit tests |
 | `docs/` | documentation sources |
-| `data/` | small embedding tables required by the package |
+| `src/xtaldist/data/` | small embedding tables required by the package |
 
 ## Supporting data
 
@@ -84,4 +84,23 @@ Large model weights, caches, and raw datasets are not committed here. Their depo
 
 ## Citation and licence
 
-Citation metadata and the software licence will be finalised before the public release. Until then, treat the repository as a release candidate rather than a stable API.
+If you use xtaldist, please cite the paper (citation metadata in `CITATION.cff`):
+
+> R. Almeida Gouvêa, A. Babu, A. Anjum and G.-M. Rignanese, An Interpretable and Invertible Structure–Chemistry Distance for Crystals, arXiv:2612.22052 (2026). https://arxiv.org/abs/2612.22052
+
+```bibtex
+@misc{almeidagouvea2026xtaldist,
+  title         = {An Interpretable and Invertible Structure--Chemistry Distance for Crystals},
+  author        = {Almeida Gouv{\^e}a, Rog{\'e}rio and Babu, Anand and Anjum, Anfal and Rignanese, Gian-Marco},
+  year          = {2026},
+  eprint        = {2612.22052},
+  archivePrefix = {arXiv},
+  primaryClass  = {cond-mat.mtrl-sci},
+  doi           = {10.48550/arXiv.2612.22052},
+  url           = {https://arxiv.org/abs/2612.22052}
+}
+```
+
+The decoder and generator weights are cited as the Zenodo deposit https://doi.org/10.5281/zenodo.25093884.
+
+The code is released under the MIT licence (`LICENSE`); the Zenodo deposit is under CC BY 4.0.
