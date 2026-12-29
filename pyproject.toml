@@ -24,6 +24,7 @@ decoder = ["torch>=2.0", "jax>=0.4", "tqdm>=4.0", "pandas>=2.0"]
 baselines = ["dscribe>=2.0"]
 baselines-learned = ["mattervial", "torch>=2.0"]
 dev = ["pytest", "pytest-cov"]
+reference = ["average-minimum-distance==1.6.1"]
 
 [tool.setuptools.package-dir]
 "" = "src"
